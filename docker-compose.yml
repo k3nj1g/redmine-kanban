@@ -1,0 +1,11 @@
+services:
+  kanban:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
+    environment:
+      PORT: "${PORT:-8080}"
+      REDMINE_URL: "${REDMINE_URL:-}"
+      REDMINE_API_KEY: "${REDMINE_API_KEY:-}"
+      REDMINE_DEFAULT_PROJECT: "${REDMINE_DEFAULT_PROJECT:-}"

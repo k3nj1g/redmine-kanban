@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Канбан-доска для задач Redmine">
+  <meta name="referrer" content="no-referrer">
+  <title>Канбан для Redmine</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo" data-icon="logo"></span><div>Redmine <strong>Board</strong><small>Рабочее пространство</small></div></div>
+      <div class="side-section">
+        <p class="side-label">РАБОЧАЯ ОБЛАСТЬ</p>
+        <div class="nav-current"><span data-icon="board"></span> Канбан-доска</div>
+      </div>
+      <div class="side-section projects">
+        <label class="side-label" for="project">ПРОЕКТ</label>
+        <div class="project-control"><span data-icon="folder"></span><select id="project" aria-label="Проект"></select><span data-icon="chevron"></span></div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="connection"><i id="connection-dot"></i><div><strong id="connection-label">Демо-режим</strong><small id="connection-host">Redmine не подключён</small></div></div>
+        <button id="settings" class="side-button"><span data-icon="settings"></span> Подключение</button>
+      </div>
+    </aside>
+    <main>
+      <div class="topbar"><div class="breadcrumb"><span data-icon="folder"></span><span id="breadcrumb-project">Платформа</span><span class="slash">/</span><strong>Канбан</strong></div><button id="refresh" class="button secondary"><span data-icon="refresh"></span> Обновить</button></div>
+      <div class="workspace">
+        <header class="page-header">
+          <div class="page-title"><div class="title-icon" data-icon="board"></div><div><h1>Канбан-доска</h1><p id="board-scope">Задачи проекта по статусам</p></div></div>
+          <button id="connect" class="button primary"><span data-icon="plug"></span><span id="connect-label">Подключить Redmine</span></button>
+        </header>
+        <div id="demo-notice" class="demo-notice"><span data-icon="info"></span><span><strong>Демонстрационная доска.</strong> Попробуйте перетащить карточку в другую колонку.</span></div>
+        <div id="feedback" class="feedback" role="status" hidden></div>
+        <section class="task-area" aria-label="Задачи проекта">
+          <div class="toolbar">
+            <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Поиск по названию или №" aria-label="Поиск задач"></label>
+            <label class="filter"><span data-icon="user"></span><select id="assignee" aria-label="Исполнитель"><option value="">Все исполнители</option></select><span data-icon="chevron"></span></label>
+            <label class="filter"><span data-icon="flag"></span><select id="priority" aria-label="Приоритет"><option value="">Все приоритеты</option></select><span data-icon="chevron"></span></label>
+            <button id="choose-statuses" type="button" class="button secondary" aria-haspopup="dialog">Статусы <span data-icon="chevron"></span></button>
+            <button id="reset" class="button text-button" hidden>Сбросить</button>
+            <span id="count" class="count"></span>
+          </div>
+          <div id="board" class="board"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="statuses-dialog" aria-labelledby="statuses-title">
+    <form id="statuses-form">
+      <div class="dialog-header"><h2 id="statuses-title">Статусы на доске</h2><button type="button" class="icon-button" data-close="statuses-dialog" aria-label="Закрыть" data-icon="x"></button></div>
+      <fieldset id="status-options" class="status-options"><legend>Отметьте нужные статусы</legend></fieldset>
+      <div class="dialog-actions"><button type="submit" class="button primary">Применить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="connection-dialog" aria-labelledby="connection-title">
+    <form id="connection-form">
+      <div class="dialog-header"><div><h2 id="connection-title">Подключение Redmine</h2><p id="connection-intro">Укажите адрес сервера и личный ключ REST API.</p></div><button type="button" class="icon-button" data-close="connection-dialog" aria-label="Закрыть" data-icon="x"></button></div>
+      <div class="field"><label for="server">Адрес Redmine</label><input id="server" type="url" required placeholder="https://redmine.example.com" autocomplete="off"></div>
+      <div class="field"><label for="key">Ключ API</label><input id="key" type="password" required autocomplete="off" placeholder="Ключ из раздела «Моя учётная запись»"></div>
+      <p id="connection-help" class="help">В Redmine должен быть включён REST API. Браузеру потребуется доступ к серверу и разрешение CORS для адреса этой доски. Ключ хранится в памяти до перезагрузки страницы.</p>
+      <p id="connection-error" class="dialog-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" id="disconnect" hidden>Отключить</button><button type="submit" class="button primary" id="connect-submit">Подключить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="task-dialog" aria-labelledby="task-title">
+    <form id="task-form">
+      <div class="dialog-header"><div><p id="task-id" class="task-id"></p><h2 id="task-title"></h2></div><button type="button" class="icon-button" data-close="task-dialog" aria-label="Закрыть" data-icon="x"></button></div>
+      <div id="task-meta" class="task-meta"></div>
+      <div id="task-description" class="task-description" hidden></div>
+      <div class="field"><label for="task-status">Статус</label><select id="task-status"></select></div>
+      <p id="task-error" class="dialog-error" role="alert" hidden></p>
+      <div class="dialog-actions"><a id="redmine-link" class="button secondary" target="_blank" rel="noopener noreferrer" hidden>Открыть в Redmine</a><button type="submit" class="button primary" id="task-submit" disabled>Сохранить статус</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
